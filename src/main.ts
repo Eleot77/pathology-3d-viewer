@@ -40,8 +40,25 @@ const STRESS: Record<string, { name: string; dims: Vec3; origin: Vec3 }> = {
   97: { name: '压力测试：黑色素瘤数据重复 16 份（2×2×4）', dims: [12288, 7680, 256], origin: [0, 0, 0] },
 };
 
+/** 小屏上设置面板默认收起，由悬浮按钮打开；大屏上面板一直可见，这两个按钮不显示。 */
+function setUpSettingsPanel(): void {
+  const open = $('settings-open'), close = $('settings-close');
+  const toggle = (show: boolean) => {
+    document.body.classList.toggle('settings-shown', show);
+    open.setAttribute('aria-expanded', String(show));
+    (show ? close : open).focus({ preventScroll: true });
+  };
+  open.addEventListener('click', () => toggle(true));
+  close.addEventListener('click', () => toggle(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('settings-shown')) toggle(false);
+  });
+}
+
 async function start(): Promise<void> {
+  setUpSettingsPanel();
   if (!navigator.gpu) return fail('这个浏览器不支持 WebGPU。请用新版 Chrome、Edge 或 Safari 打开。');
+  $('name').textContent = '正在连接显卡…';
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) return fail('没有找到可用的显卡。请检查浏览器的硬件加速是否开启。');
   const device = await adapter.requestDevice({
@@ -51,6 +68,9 @@ async function start(): Promise<void> {
   void device.lost.then((info) => {
     if (info.reason !== 'destroyed') fail('显卡连接中断，请刷新页面。');
   });
+
+  performance.mark('gpu-ready');
+  $('name').textContent = '正在读取数据…';
 
   const size = intParam('size', 512, 64, 2048);
   // 默认读取转换好的真实数据；没有数据或指定 ?data=phantom 时用模拟数据。
@@ -323,7 +343,7 @@ async function start(): Promise<void> {
     return `X ${p[0].toFixed(1)}　Y ${p[1].toFixed(1)}　Z ${p[2].toFixed(1)} µm　第 ${section} 张`;
   };
   const idleReadout = () => {
-    $('readout').textContent = marker ? `标记：${describe(marker)}` : '在切面上移动可查看坐标';
+    $('readout').textContent = marker ? `标记：${describe(marker)}` : matchMedia('(pointer: coarse)').matches ? '轻点切面可查看坐标' : '在切面上移动可查看坐标';
   };
   attachPointer(sliceCanvas, {
     drag(dx, dy) {

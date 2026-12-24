@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>三维病理 Viewer</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/ui/style.css" />
@@ -13,7 +13,7 @@
         <canvas id="volume"></canvas>
         <div class="marker" id="volume-marker" hidden></div>
         <header>
-          <h1 id="name"></h1>
+          <h1 id="name">正在启动…</h1>
           <p id="info"></p>
           <nav id="datasets" aria-label="数据" hidden></nav>
           <p id="credit"></p>
@@ -40,6 +40,10 @@
         <p id="readout" aria-live="off"></p>
 
         <form id="controls">
+          <div class="sheet-bar">
+            <strong>设置</strong>
+            <button type="button" id="settings-close">完成</button>
+          </div>
           <fieldset>
             <legend>切面</legend>
             <div class="presets">
@@ -68,8 +72,10 @@
               <label><input type="checkbox" id="spin" />自动旋转</label>
             </div>
           </fieldset>
+          <p class="note touch-note">单指拖动旋转，双指缩放和平移。在切面上轻点可标记位置。</p>
         </form>
       </aside>
+      <button type="button" id="settings-open" aria-controls="controls" aria-expanded="false">设置</button>
     </main>
     <div id="error" role="alert" hidden></div>
     <script type="module" src="/src/main.ts"></script>
