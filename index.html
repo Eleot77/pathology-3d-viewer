@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>三维病理 Viewer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <main>
+      <section class="view" id="volume-view" aria-label="三维视图">
+        <canvas id="volume"></canvas>
+        <div class="marker" id="volume-marker" hidden></div>
+        <header>
+          <h1 id="name"></h1>
+          <p id="info"></p>
+          <p id="credit"></p>
+        </header>
+        <p class="hint">拖动旋转，右键或 Shift 拖动平移，滚轮缩放，双击复位</p>
+        <dl id="stats">
+          <div><dt>帧率</dt><dd id="fps">–</dd></div>
+          <div><dt>GPU 耗时</dt><dd id="gpu">–</dd></div>
+          <div><dt>已分配显存</dt><dd id="memory">–</dd></div>
+          <div><dt>显存中的块</dt><dd id="bricks">–</dd></div>
+          <div><dt>等待加载</dt><dd id="queue">–</dd></div>
+          <div><dt>三维精度</dt><dd id="detail">–</dd></div>
+        </dl>
+        <div id="progress" role="progressbar" aria-label="数据加载"><i></i></div>
+      </section>
+
+      <aside>
+        <section class="view" id="slice-view" aria-label="切面视图">
+          <canvas id="slice"></canvas>
+          <div class="marker" id="slice-marker" hidden></div>
+          <p class="hint">拖动平移，滚轮缩放，点击标记位置</p>
+          <div id="scalebar"><i></i><span></span></div>
+        </section>
+        <p id="readout" aria-live="off"></p>
+
+        <form id="controls">
+          <fieldset>
+            <legend>切面</legend>
+            <div class="presets">
+              <button type="button" data-tilt="0" data-azimuth="0">切片面</button>
+              <button type="button" data-tilt="90" data-azimuth="90">纵切 XZ</button>
+              <button type="button" data-tilt="90" data-azimuth="0">纵切 YZ</button>
+            </div>
+            <label>深度<input type="range" id="depth" min="0" max="1" step="0.001" /><output></output></label>
+            <label>倾角<input type="range" id="tilt" min="0" max="180" step="1" /><output></output></label>
+            <label>方位<input type="range" id="azimuth" min="0" max="360" step="1" /><output></output></label>
+          </fieldset>
+          <fieldset id="memory-controls">
+            <legend>显存预算</legend>
+            <div class="presets" id="budgets"></div>
+            <div id="share"><i></i></div>
+            <p class="note" id="share-text"></p>
+            <p class="note" id="budget-error" role="alert" hidden>显卡分配不了这么多显存，已恢复原来的预算。</p>
+          </fieldset>
+          <fieldset>
+            <legend>显示</legend>
+            <label>Z 轴拉伸<input type="range" id="stretch" min="1" max="20" step="0.5" value="1" /><output></output></label>
+            <div class="checks">
+              <label><input type="checkbox" id="clip" checked />沿切面剖开</label>
+              <label><input type="checkbox" id="lighting" checked />光照</label>
+              <label><input type="checkbox" id="show-bricks" />显示分块与层级</label>
+              <label><input type="checkbox" id="spin" />自动旋转</label>
+            </div>
+          </fieldset>
+        </form>
+      </aside>
+    </main>
+    <div id="error" role="alert" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

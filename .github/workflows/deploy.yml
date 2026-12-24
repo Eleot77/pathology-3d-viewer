@@ -1,0 +1,51 @@
+name: 发布到 GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  # 体数据太大，不进仓库，放在 Release 附件里
+  DATA_RELEASE: data-v1
+  DATA_FILE: melanoma-volume.tar
+  DATA_SHA256: 7ffb016f57f374fba61707d7bda1bc52353e3b894a74f334113189d5ab5eb627
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: 下载并校验体数据
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$DATA_RELEASE" --repo "$GITHUB_REPOSITORY" --pattern "$DATA_FILE"
+          echo "$DATA_SHA256  $DATA_FILE" | sha256sum --check
+          mkdir -p public/volumes
+          tar -xf "$DATA_FILE" -C public/volumes
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5
