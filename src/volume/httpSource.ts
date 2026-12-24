@@ -16,16 +16,16 @@ export class HttpSource implements VolumeSource {
   private nextId = 0;
 
   /** 数据不存在时返回 null。 */
-  static async open(base: string, cache: RequestCache = 'default'): Promise<HttpSource | null> {
+  static async open(base: string): Promise<HttpSource | null> {
     const response = await fetch(`${base}/manifest.json`);
     // 开发服务器对不存在的路径会返回 index.html，所以还要看类型。
     if (!response.ok || !response.headers.get('content-type')?.includes('json')) return null;
     const manifest = (await response.json()) as Manifest;
     const index = new Uint32Array(await (await fetch(`${base}/index.bin`)).arrayBuffer());
-    return new HttpSource(base, manifest, index, cache);
+    return new HttpSource(base, manifest, index);
   }
 
-  private constructor(private base: string, private manifest: Manifest, private index: Uint32Array, private cache: RequestCache) {
+  private constructor(private base: string, private manifest: Manifest, private index: Uint32Array) {
     const { dims, spacing } = manifest;
     const levels = buildLevels(dims, spacing);
     if (manifest.brick !== BRICK || manifest.border !== BORDER || index.length !== brickCount(levels) * 2)
@@ -59,7 +59,7 @@ export class HttpSource implements VolumeSource {
     if (length === 0) return Promise.resolve({ voxels: null });
     const id = this.nextId++;
     const url = new URL(`${this.base}/L${level}.pack`, location.href).href;
-    const job: DecodeJob = { id, url, offset, length, tile: this.manifest.tile, grid: this.manifest.grid, cache: this.cache };
+    const job: DecodeJob = { id, url, offset, length, tile: this.manifest.tile, grid: this.manifest.grid };
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       this.workers[id % this.workers.length].postMessage(job);

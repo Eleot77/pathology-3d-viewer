@@ -57,8 +57,7 @@ async function start(): Promise<void> {
   const query = new URLSearchParams(location.search);
   const stress = STRESS[query.get('stress') ?? ''];
   const phantom = query.get('data') === 'phantom' || query.has('size');
-  // 压力测试时不用浏览器缓存：副本读的是同一个文件，命中缓存会让加载显得过快。
-  const real = phantom ? null : await HttpSource.open('volumes/melanoma', stress ? 'no-store' : 'default');
+  const real = phantom ? null : await HttpSource.open('volumes/melanoma');
   const source: VolumeSource = real
     ? stress ? new RegionSource(real, stress.name, stress.dims, stress.origin, TILE) : real
     : new PhantomSource([size, size, Math.round(size / 4)], [1, 1, 3]);
@@ -96,6 +95,20 @@ async function start(): Promise<void> {
   $('info').textContent =
     `${info.dims.join(' × ')} 体素，${info.spacing.join(' × ')} µm，${info.levels.length} 层分辨率，` +
     `最细层未压缩 ${((info.dims[0] * info.dims[1] * info.dims[2] * 4) / 1e9).toFixed(1)} GB`;
+
+  if (real) {
+    for (const [value, text] of [['', '真实数据 6 GB'], ['97', '压力测试 97 GB（重复 16 份）']]) {
+      const url = new URL(location.href);
+      if (value) url.searchParams.set('stress', value);
+      else url.searchParams.delete('stress');
+      url.searchParams.delete('bench');
+      url.searchParams.delete('budget'); // 回到默认预算，“全部”换到另一份数据并不适用
+      const a = Object.assign(document.createElement('a'), { textContent: text, href: url.href });
+      if ((query.get('stress') ?? '') === value) a.setAttribute('aria-current', 'page');
+      $('datasets').append(a);
+    }
+    $('datasets').hidden = false;
+  }
 
   if (info.credit) {
     const { text, source: href, license, licenseUrl, changes } = info.credit;

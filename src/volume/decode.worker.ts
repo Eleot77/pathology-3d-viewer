@@ -1,7 +1,7 @@
 import { BORDER, BRICK, BRICK_BYTES, STORED } from './layout';
 import { density } from './stain';
 
-export interface DecodeJob { id: number; url: string; offset: number; length: number; tile: number; grid: number; cache: RequestCache }
+export interface DecodeJob { id: number; url: string; offset: number; length: number; tile: number; grid: number }
 export interface DecodeResult { id: number; voxels?: Uint8Array<ArrayBuffer>; error?: string }
 
 const scope = self as unknown as {
@@ -13,8 +13,9 @@ if (STORED !== BRICK + 2 * BORDER) throw new Error('分块参数不一致');
 let canvas: OffscreenCanvas | null = null;
 
 /** 按字节范围取一块 JPEG，解码后把 6×6 平铺的切片还原成三维块，并算出 A 通道的组织密度。 */
-async function load({ url, offset, length, tile, grid, cache }: DecodeJob): Promise<Uint8Array<ArrayBuffer>> {
-  const response = await fetch(url, { cache, headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
+async function load({ url, offset, length, tile, grid }: DecodeJob): Promise<Uint8Array<ArrayBuffer>> {
+  // 必须绕过浏览器缓存：Chrome 会给缓存条目加锁，同一文件的范围请求只能一个一个来，网络延迟一高就极慢。
+  const response = await fetch(url, { cache: 'no-store', headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
   // 返回 200 说明服务器不支持按范围读取，会把整个文件发过来，直接报错。
   if (response.status !== 206) throw new Error(`服务器不支持按范围读取（${response.status}）`);
   const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
